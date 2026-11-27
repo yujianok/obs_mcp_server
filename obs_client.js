@@ -6,6 +6,8 @@
 // Requests: op 6, responses: op 7, events: op 5.
 
 const crypto = require("node:crypto");
+const fs = require("node:fs");
+const path = require("node:path");
 
 const OP = {
   HELLO: 0,
@@ -27,10 +29,26 @@ class ObsError extends Error {
   }
 }
 
+// OBS stores its WebSocket password in plain text here; reading it locally avoids
+// having to duplicate the secret into environment variables.
+function readObsPassword() {
+  const appData = process.env.APPDATA;
+  if (!appData) {
+    return "";
+  }
+  const configPath = path.join(appData, "obs-studio", "plugin_config", "obs-websocket", "config.json");
+  try {
+    const config = JSON.parse(fs.readFileSync(configPath, "utf8"));
+    return typeof config.server_password === "string" ? config.server_password : "";
+  } catch {
+    return "";
+  }
+}
+
 class ObsClient {
   constructor(options = {}) {
     this.url = options.url || process.env.OBS_WS_URL || DEFAULT_URL;
-    this.password = options.password ?? process.env.OBS_WS_PASSWORD ?? "";
+    this.password = options.password ?? (process.env.OBS_WS_PASSWORD || readObsPassword());
     this.timeout = options.timeout || DEFAULT_TIMEOUT;
 
     this.socket = null;

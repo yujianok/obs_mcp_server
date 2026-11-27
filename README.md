@@ -85,6 +85,10 @@ Example for Claude Desktop (`claude_desktop_config.json`):
 | `OBS_WS_URL` | `ws://127.0.0.1:4455` | WebSocket endpoint |
 | `OBS_WS_PASSWORD` | empty | Password from OBS WebSocket settings |
 
+When `OBS_WS_PASSWORD` is not set, the client reads `server_password` from the local
+OBS config (`%APPDATA%\obs-studio\plugin_config\obs-websocket\config.json`) so the
+same secret does not have to be configured twice. Set the variable to override it.
+
 ## Tools
 
 | Tool | Arguments | OBS requests |

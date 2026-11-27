@@ -69,6 +69,16 @@ const TOOLS = [
   },
 ];
 
+async function waitForRecordState(expected, timeoutMs = 2000) {
+  const deadline = Date.now() + timeoutMs;
+  let record = await client.request("GetRecordStatus");
+  while (expected !== null && record.outputActive !== expected && Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    record = await client.request("GetRecordStatus");
+  }
+  return record;
+}
+
 const HANDLERS = {
   async obs_status() {
     const version = await client.request("GetVersion");
@@ -101,17 +111,22 @@ const HANDLERS = {
   async obs_record(args) {
     const action = args.action || "status";
 
+    let expected = null;
     if (action === "start") {
       await client.request("StartRecord");
+      expected = true;
     } else if (action === "stop") {
       await client.request("StopRecord");
+      expected = false;
     } else if (action === "toggle") {
       await client.request("ToggleRecord");
     } else if (action !== "status") {
       throw new ObsError(`Unknown action: ${action}`);
     }
 
-    const record = await client.request("GetRecordStatus");
+    // OBS flips outputActive asynchronously, so a status read right after the
+    // command still reports the previous state. Poll briefly before answering.
+    const record = await waitForRecordState(expected);
     return {
       recording: record.outputActive,
       timecode: record.outputTimecode,
